@@ -5,19 +5,19 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Python Debugger: Current File",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${file}",
-            "console": "integratedTerminal"
-        },
-        {
             "name": "Python Debugger: Module",
             "type": "debugpy",
             "request": "launch",
-            "module": "${relativeFileDirname}.${fileBasenameNoExtension}",
+            //relativeFileDirName从根目录开始的相对路径，所以不行 "module": "${relativeFileDirname}.${fileBasenameNoExtension}",
+            "module": "${fileDirnameBasename}.${fileBasenameNoExtension}",
+            // "program": "${command:python.interpreterPath}",
+            // "args": [
+            //     "-m",
+            //     "${relativeFileDirname.replace('\\\\','.')}.${fileBasenameNoExtension}"
+            // ],
+            // "module": "${command:extension.commandvariable.transform:${relativeFileDirname}|replaceAll:\\\\:.}.${fileBasenameNoExtension}",
             "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
+            "cwd": "${workspaceFolder}/src"
         }
     ]
 }

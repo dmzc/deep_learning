@@ -1,6 +1,6 @@
 import numpy as np
 
-from ch03.functions import sigmoid, softmax
+from commons.activation_funtions import sigmoid, softmax
 
 """
 输出层两个节点，隐藏层1有3个节点，隐藏层2有2个节点，输出层有2个节点

@@ -1,16 +1,14 @@
 import pickle
 import numpy as np
-import os, sys
-from ch03.functions import sigmoid, softmax
-
-sys.path.append(os.pardir)
+import os
+from commons.activation_funtions import sigmoid, softmax
 from dataset.mnist import load_mnist
 
 
 def init_network():
     network = {}
-    # 拼接路径（自动适配 Windows/Linux/Mac） 
-    # 
+    # 拼接路径（自动适配 Windows/Linux/Mac）
+    #
     # sample_weight.pkl为已经训练好的权重数据
     current_folder = os.path.dirname(__file__)
     weight_path = os.path.join(current_folder, "sample_weight.pkl")
