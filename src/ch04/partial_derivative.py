@@ -3,6 +3,7 @@
 # 数值差分求偏导
 
 import numpy as np
+import time as time
 import matplotlib.pyplot as plt
 
 
@@ -13,8 +14,9 @@ def _numerical_gradient_no_batch(f, x):
     for idx in range(x.size):
         tmp_val = x[idx]
         x[idx] = float(tmp_val) + h
+        start_time=time.time()
         fxh1 = f(x)  # f(x+h)
-
+        print(f"前向传播一次耗时: {time.time() - start_time:.6f}秒")
         x[idx] = tmp_val - h
         fxh2 = f(x)  # f(x-h)
         grad[idx] = (fxh1 - fxh2) / (2 * h)
@@ -37,7 +39,9 @@ def numerical_gradient(f, X):
         # [X0, X1]，其中X0、X1分别是一维数组，代表两个维度的取值，
         # 求x0偏导数时，x1是常量，取什么值都不重要，在中值差分时都会被减掉
         for idx, x in enumerate(X):
+            start_time = time.time()
             grad[idx] = _numerical_gradient_no_batch(f, x)
+            # print(f"计算一行矩阵{x.shape}的梯度: {time.time() - start_time:.6f}秒")  0.2s
 
         return grad
 
