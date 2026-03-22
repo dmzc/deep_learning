@@ -39,7 +39,16 @@ def softmax(x: np.typing.NDArray[np.number]):
     计算结果不稳定，所以一般会减去一个常数c，比如max(x)，这样exp(x-c)就不会那么
     大了。（从数学形式可以证明减去常数也不会太大影响）
     """
-    c = np.max(x)
-    exp_x = np.exp(x - c)
-    sum_exp_x = np.sum(exp_x)
-    return exp_x / sum_exp_x
+    # c = np.max(x)
+    # exp_x = np.exp(x - c)
+    # sum_exp_x = np.sum(exp_x)
+    # return exp_x / sum_exp_x
+    # TODO：这里的代码，之前不对，不对的代码如上，很弱智的一个错误
+    if x.ndim == 2:
+        x = x.T
+        x = x - np.max(x, axis=0)
+        y = np.exp(x) / np.sum(np.exp(x), axis=0)
+        return y.T
+
+    x = x - np.max(x)  # 溢出对策
+    return np.exp(x) / np.sum(np.exp(x))
