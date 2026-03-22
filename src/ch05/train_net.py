@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 
 plt.rcParams["font.sans-serif"] = ["SimHei"]  # 用黑体显示中文
 plt.rcParams["axes.unicode_minus"] = False  # 正常显示负号
+from commons.weights_updaters import IWeightUpdater, SGDWeightUpdater
 from dataset.mnist import load_mnist
 
 from ch05.two_layers_net import TwoLayersNet
@@ -30,17 +31,14 @@ if __name__ == "__main__":
     # 学习率
     lr = 0.1
 
-    net = TwoLayersNet(784, 50, 10)
+    net = TwoLayersNet(784, 50, 10, init_learning_rate=lr)
     total_start_time = time.time()
     for i in range(train_size):
         batch_mask = np.random.choice(sample_size, batch_size)
         x_batch = x_train[batch_mask]
         t_batch = t_train[batch_mask]
         start_time = time.time()
-        grad = net.gradient(x_batch, t_batch)
-        for key in ("W1", "b1", "W2", "b2"):
-            net.params[key] -= lr * grad[key]
-        start_time = time.time()
+        net.update_weights(x_batch, t_batch)
         loss = net.loss(x_batch, t_batch)
         train_loss_list.append(loss)
         if i % epoch == 0:
@@ -58,8 +56,15 @@ if __name__ == "__main__":
     plt.show()
 
     plt.figure()
-    plt.plot(np.arange(len(train_acc_list)), train_acc_list, "b-", label="训练集准确率（训练集）")
-    plt.plot(np.arange(len(test_acc_list)), test_acc_list, "r-", label="准确率（测试集）")
+    plt.plot(
+        np.arange(len(train_acc_list)),
+        train_acc_list,
+        "b-",
+        label="训练集准确率（训练集）",
+    )
+    plt.plot(
+        np.arange(len(test_acc_list)), test_acc_list, "r-", label="准确率（测试集）"
+    )
     plt.xlabel("轮数")
     plt.ylabel("准确率")
     plt.title("训练准确率随轮数变化")

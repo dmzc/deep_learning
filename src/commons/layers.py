@@ -1,14 +1,31 @@
 import numpy as np
 
+from abc import abstractmethod, ABC
 from commons.activation_funtions import softmax
 from commons.loss_functions import cross_entropy
+
+
+class ILayer(ABC):
+
+    # 权重梯度,仅作类型声明
+    weight_gradients: np.ndarray
+
+    # 偏置梯度，仅作类型声明
+    bias_gradients: np.ndarray
+
+    @abstractmethod
+    def forward(self, x: np.ndarray) -> np.ndarray: ...
+
+    @abstractmethod
+    def backward(self, dout: np.ndarray | float) -> np.ndarray: ...
+
 
 """
     relu层
 """
 
 
-class ReluLayer:
+class ReluLayer(ILayer):
     def __init__(self):
         self.mask = None
 
@@ -29,7 +46,7 @@ class ReluLayer:
 """
 
 
-class SigmodLayer:
+class SigmodLayer(ILayer):
 
     def __init__(self):
         self.out = None
@@ -49,13 +66,13 @@ class SigmodLayer:
 """
 
 
-class AffineLayer:
+class AffineLayer(ILayer):
     def __init__(self, W, b):
         self.W = W
         self.b = b
         self.x = None
-        self.dW = None
-        self.db = None
+        self.weight_gradients = None
+        self.bias_gradients = None
         self.original_x_shape = None
 
     def forward(self, x):
@@ -68,8 +85,8 @@ class AffineLayer:
 
     def backward(self, dout):
         dx = np.dot(dout, self.W.T)
-        self.dW = np.dot(self.x.T, dout)
-        self.db = np.sum(dout, axis=0)
+        self.weight_gradients = np.dot(self.x.T, dout)
+        self.bias_gradients = np.sum(dout, axis=0)
         # 返回的dx是要继续向前传播的，因为上一层通这一层的关联，就是这个输入x所
         # 以要把这个dx也转换为卷积层的高位数据,*在这里是将元组解包，比如将
         # (100,784)的矩阵还原为(100,1,28,28)的张量
@@ -77,7 +94,7 @@ class AffineLayer:
         return dx
 
 
-class SoftmaxWithLossLayer:
+class SoftmaxWithLossLayer(ILayer):
     def __init__(self):
         self.loss = None
         self.y = None
