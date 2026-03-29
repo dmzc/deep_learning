@@ -1,5 +1,7 @@
 import numpy as np
 
+from enum import Enum
+
 
 # def step_function(x: np.typing.NDArray[np.number]):
 #     """
@@ -52,3 +54,7 @@ def softmax(x: np.typing.NDArray[np.number]):
 
     x = x - np.max(x)  # 溢出对策
     return np.exp(x) / np.sum(np.exp(x))
+
+
+def tanh(x: np.typing.NDArray[np.number]):
+    return np.tanh(x)

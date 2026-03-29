@@ -1,0 +1,73 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from collections import OrderedDict
+from commons.weights_updaters import *
+
+
+def f(x, y):
+    return x**2 / 20.0 + y**2
+
+
+def df(x, y):
+    return x / 10.0, 2.0 * y
+
+
+if __name__ == "__main__":
+
+    # 初始点
+    init_pos = (-7.0, 5.0)
+    weights: dict[str, float] = {}
+    weights["x"], weights["y"] = init_pos[0], init_pos[1]
+    weight_gradients: dict[str, float] = {}
+    weight_gradients["x"], weight_gradients["y"] = 0, 0
+
+    weight_updaters: dict[str, IWeightUpdater] = OrderedDict()
+    weight_updaters["SGD"] = SGDWeightUpdater(lr=0.95)
+
+    weight_updaters["Momentum"] = MomentumWeightUpdater(lr=0.1)
+    weight_updaters["AdaGrad"] = AdaGradWeightUpdater(lr=1.5)
+    weight_updaters["Adam"] = AdamWeightUpdater(lr=0.3)
+    weight_updaters["Nesterov"] = NesterovWeightUpdater(lr=0.01, momentum=0.9)
+
+    idx = 1
+
+    for key in weight_updaters:
+        weight_updater = weight_updaters[key]
+        x_history = []
+        y_history = []
+        weights["x"], weights["y"] = init_pos[0], init_pos[1]
+
+        for i in range(30):
+            x_history.append(weights["x"])
+            y_history.append(weights["y"])
+
+            weight_gradients["x"], weight_gradients["y"] = df(
+                weights["x"], weights["y"]
+            )
+            weight_updater.update(weights, weight_gradients)
+
+        x = np.arange(-10, 10, 0.01)
+        y = np.arange(-5, 5, 0.01)
+
+        X, Y = np.meshgrid(x, y)
+        Z = f(X, Y)
+
+        # for simple contour line
+        # mask = Z > 7
+        # Z[mask] = 0
+
+        # plot
+        plt.subplot(2, 3, idx)
+        idx += 1
+        plt.plot(x_history, y_history, "o-", color="red")
+        plt.contour(X, Y, Z)
+        plt.ylim(-10, 10)
+        plt.xlim(-10, 10)
+        plt.plot(0, 0, "+")
+        # colorbar()
+        # spring()
+        plt.title(key)
+        plt.xlabel("x")
+        plt.ylabel("y")
+
+    plt.show()

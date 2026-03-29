@@ -14,7 +14,7 @@ class ILayer(ABC):
     bias_gradients: np.ndarray
 
     @abstractmethod
-    def forward(self, x: np.ndarray) -> np.ndarray: ...
+    def forward(self, x: np.ndarray, train_flag=False) -> np.ndarray: ...
 
     @abstractmethod
     def backward(self, dout: np.ndarray | float) -> np.ndarray: ...
@@ -29,7 +29,7 @@ class ReluLayer(ILayer):
     def __init__(self):
         self.mask = None
 
-    def forward(self, x):
+    def forward(self, x, train_flag=False):
         self.mask = x <= 0
         out = x.copy()
         out[self.mask] = 0
@@ -51,7 +51,7 @@ class SigmodLayer(ILayer):
     def __init__(self):
         self.out = None
 
-    def forward(self, x):
+    def forward(self, x, train_flag=False):
         out = 1 / (1 + np.exp(-x))
         self.out = out
         return out
@@ -67,6 +67,9 @@ class SigmodLayer(ILayer):
 
 
 class AffineLayer(ILayer):
+    weight_gradients: np.ndarray
+    bias_gradients: np.ndarray
+
     def __init__(self, W, b):
         self.W = W
         self.b = b
@@ -75,7 +78,7 @@ class AffineLayer(ILayer):
         self.bias_gradients = None
         self.original_x_shape = None
 
-    def forward(self, x):
+    def forward(self, x, train_flag=False):
         self.original_x_shape = x.shape
         # 将卷积层的高位数据转换为二维数据
         x = x.reshape(x.shape[0], -1)
@@ -100,7 +103,7 @@ class SoftmaxWithLossLayer(ILayer):
         self.y = None
         self.t = None
 
-    def forward(self, x, t):
+    def forward(self, x, t, train_flag=False):
         self.t = t
         self.y = softmax(x)
         self.loss = cross_entropy(self.y, self.t)
@@ -117,4 +120,124 @@ class SoftmaxWithLossLayer(ILayer):
             dx[np.arange(batch_size), self.t] -= 1
             dx = dx / batch_size
         # 的损失对输出的导数，所以要取平均梯度往前传播
+        return dx
+
+
+class DropoutLayer(ILayer):
+    """
+    Dropout层，用于防止过拟合，效果相当于集成学习中，多个优化器训然后平均的效
+    果。
+    训练时，随机将输入的一些元素设为0，从而减少模型对某些特征的依赖，防止过拟合。
+    推理时，要将所有元素乘以(1 - dropout_ratio)，从而保持输出的期望不变。
+    """
+
+    def __init__(self, dropout_ratio=0.5):
+        self.dropout_ratio = dropout_ratio
+        self.mask = None
+
+    def forward(self, x, train_flag=True):
+        if train_flag:
+            self.mask = np.random.rand(*x.shape) > self.dropout_ratio
+            return x * self.mask
+        else:
+            # 推理时不丢弃，但是要缩放下尺度
+            return x * (1.0 - self.dropout_ratio)
+
+    def backward(self, dout):
+        return dout * self.mask
+
+
+class BatchNormalizationLayer(ILayer):
+    """
+    批归一层，将每层输出做归一化，使得每次都尽量遵循同一分布。优点：
+
+    可以使学习快速进行（增大学习率）
+    不那么依赖初始值
+    抑制过拟合
+
+    TODO:这里的计算图要推导下，没有看的太懂
+
+    """
+
+    def __init__(self, gamma, beta, momentum=0.9, running_mean=None, running_var=None):
+        self.gamma = gamma
+        self.beta = beta
+        self.momentum = momentum
+        self.input_shape = None  # Conv层的情况下为4维，全连接层的情况下为2维
+
+        # 测试时使用的平均值和方差
+        self.running_mean = running_mean
+        self.running_var = running_var
+
+        # backward时使用的中间数据
+        self.batch_size = None
+        self.xc = None
+        self.std = None
+        self.dgamma = None
+        self.dbeta = None
+
+    def forward(self, x, train_flg=True):
+        self.input_shape = x.shape
+        if x.ndim != 2:
+            N, C, H, W = x.shape
+            x = x.reshape(N, -1)
+
+        out = self.__forward(x, train_flg)
+
+        return out.reshape(*self.input_shape)
+
+    def __forward(self, x: np.ndarray, train_flg):
+        if self.running_mean is None:
+            N, D = x.shape
+            self.running_mean = np.zeros(D)
+            self.running_var = np.zeros(D)
+
+        if train_flg:
+            mu = x.mean(axis=0)  # 按列求n个样本各个特征的均值
+            xc = x - mu  # 减去均值后的值
+            var = np.mean(xc**2, axis=0)  # 方差
+            std = np.sqrt(var + 10e-7)  # 标准差
+            xn = xc / std  #
+
+            self.batch_size = x.shape[0]
+            self.xc = xc
+            self.xn = xn
+            self.std = std
+            self.running_mean = (
+                self.momentum * self.running_mean + (1 - self.momentum) * mu
+            )
+            self.running_var = (
+                self.momentum * self.running_var + (1 - self.momentum) * var
+            )
+        else:
+            xc = x - self.running_mean
+            xn = xc / ((np.sqrt(self.running_var + 10e-7)))
+
+        out = self.gamma * xn + self.beta
+        return out
+
+    def backward(self, dout):
+        if dout.ndim != 2:
+            N, C, H, W = dout.shape
+            dout = dout.reshape(N, -1)
+
+        dx = self.__backward(dout)
+
+        dx = dx.reshape(*self.input_shape)
+        return dx
+
+    def __backward(self, dout):
+        dbeta = dout.sum(axis=0)
+        dgamma = np.sum(self.xn * dout, axis=0)
+        dxn = self.gamma * dout
+        dxc = dxn / self.std
+        dstd = -np.sum((dxn * self.xc) / (self.std * self.std), axis=0)
+        dvar = 0.5 * dstd / self.std
+        dxc += (2.0 / self.batch_size) * self.xc * dvar
+        dmu = np.sum(dxc, axis=0)
+        dx = dxc - dmu / self.batch_size
+
+        self.dgamma = dgamma
+        self.dbeta = dbeta
+
         return dx
