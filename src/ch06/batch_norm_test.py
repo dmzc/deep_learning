@@ -6,6 +6,8 @@ from commons.weights_updaters import SGDWeightUpdater
 
 (x_train, t_train), (x_test, t_test) = load_mnist(normalize=True)
 
+# 批标准化，使网络训练更加稳定
+
 network = MultiLayerNet(
     input_nerous=784,
     hidden_nreous=(100, 100, 100, 100, 100, 100),

@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 from collections import OrderedDict
 from commons.weights_updaters import *
 
+# 梯度优化器-普通函数
 
 def f(x, y):
     return x**2 / 20.0 + y**2

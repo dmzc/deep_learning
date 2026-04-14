@@ -11,6 +11,8 @@ from commons.weights_updaters import (
     IWeightUpdater,
 )
 
+# 梯度优化器-神经网络
+
 (x_train, t_train), (x_test, t_test) = load_mnist(flatten=True, one_hot_label=True)
 train_size = x_train.shape[0]
 batch_size = 100

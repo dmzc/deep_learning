@@ -4,6 +4,8 @@ from dataset.mnist import load_mnist
 from commons.multi_layer_net import MultiLayerNet
 from commons.weights_updaters import SGDWeightUpdater
 
+# dropout防止过拟合
+
 (x_train, t_train), (x_test, t_test) = load_mnist(normalize=True)
 
 # 为了再现过拟合，减少学习数据

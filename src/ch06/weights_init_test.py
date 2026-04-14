@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 
 from commons.activation_funtions import sigmoid, relu, tanh
 
+# 权重初始化策略
+
 input_data = np.random.randn(1000, 100)  # 1000个数据
 node_num = 100  # 各隐藏层的节点（神经元）数
 hidden_layer_size = 5  # 隐藏层有5层
